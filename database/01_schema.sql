@@ -1,0 +1,17 @@
+DROP SCHEMA IF EXISTS training CASCADE;
+CREATE SCHEMA training;
+SET search_path TO training;
+CREATE TABLE categories(category_id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, category_name text NOT NULL UNIQUE);
+CREATE TABLE suppliers(supplier_id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, supplier_name text NOT NULL, country text NOT NULL);
+CREATE TABLE products(product_id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sku text NOT NULL UNIQUE, product_name text NOT NULL, category_id int NOT NULL REFERENCES categories, supplier_id int NOT NULL REFERENCES suppliers, unit_cost numeric(12,2) NOT NULL CHECK(unit_cost>=0), list_price numeric(12,2) NOT NULL CHECK(list_price>=0));
+CREATE TABLE stores(store_id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, store_name text NOT NULL, city text NOT NULL, region text NOT NULL, opening_date date NOT NULL);
+CREATE TABLE employees(employee_id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, store_id int NOT NULL REFERENCES stores, employee_name text NOT NULL, hire_date date NOT NULL);
+CREATE TABLE customers(customer_id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, customer_name text NOT NULL, city text NOT NULL, segment text NOT NULL, signup_date date NOT NULL);
+CREATE TABLE sales(sale_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sale_date date NOT NULL, customer_id int NOT NULL REFERENCES customers, store_id int NOT NULL REFERENCES stores, employee_id int NOT NULL REFERENCES employees, sales_channel text NOT NULL CHECK(sales_channel IN ('In-store','Online')), status text NOT NULL CHECK(status IN ('Completed','Returned','Cancelled')));
+CREATE TABLE sale_items(sale_item_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sale_id bigint NOT NULL REFERENCES sales, product_id int NOT NULL REFERENCES products, quantity int NOT NULL CHECK(quantity>0), unit_price numeric(12,2) NOT NULL, discount_pct numeric(5,2) NOT NULL DEFAULT 0 CHECK(discount_pct BETWEEN 0 AND 100));
+CREATE TABLE inventory(store_id int NOT NULL REFERENCES stores, product_id int NOT NULL REFERENCES products, stock_on_hand int NOT NULL CHECK(stock_on_hand>=0), reorder_level int NOT NULL CHECK(reorder_level>=0), PRIMARY KEY(store_id,product_id));
+CREATE TABLE sales_targets(store_id int NOT NULL REFERENCES stores, target_month date NOT NULL, target_amount numeric(14,2) NOT NULL, PRIMARY KEY(store_id,target_month));
+CREATE INDEX ix_sales_date ON sales(sale_date);
+CREATE INDEX ix_sales_store ON sales(store_id);
+CREATE INDEX ix_items_sale ON sale_items(sale_id);
+CREATE INDEX ix_items_product ON sale_items(product_id);
